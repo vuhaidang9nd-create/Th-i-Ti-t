@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeteoRisk Pro - Phân Tích Rủi Ro Thời Tiết Thực Tế & Cá Nhân Hóa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            800: '#0c4a6e',
+                            900: '#0f172a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(14, 165, 233, 0.6);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .dark .glass-card {
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .checkbox-custom:checked + label {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        /* WeatherGuard Intro Splash Screen Styles */
+        #introSplashScreen {
+            background: linear-gradient(135deg, #4b89a1 0%, #356b82 50%, #244f62 100%);
+            transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .neon-glow-ring {
+            box-shadow: 0 0 35px #ffb703, inset 0 0 25px #fbbf24;
+            animation: pulseHalo 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulseHalo {
+            0% {
+                box-shadow: 0 0 25px #ff9e00, inset 0 0 15px #ffb703;
+                transform: scale(0.98);
+            }
+            100% {
+                box-shadow: 0 0 45px #ffc300, 0 0 70px rgba(255, 195, 0, 0.6), inset 0 0 30px #ffe600;
+                transform: scale(1.03);
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- INTRO SPLASH SCREEN (Tự động hiển thị 2 giây theo thiết kế) -->
+    <div id="introSplashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 text-center select-none">
+        
+        <!-- Top 3 Institutional Logos (ĐHQGHN - ĐH CÔNG NGHỆ - S&E) -->
+        <div class="flex items-center justify-center space-x-4 sm:space-x-8 mb-12 transform hover:scale-105 transition duration-300">
+            
+            <!-- Logo 1: ĐHQGHN (Circle Green) -->
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-full p-1 shadow-lg border-2 border-emerald-600 flex items-center justify-center">
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                    <circle cx="50" cy="50" r="46" fill="none" stroke="#008A4B" stroke-width="4"/>
+                    <!-- Leaf / Book Symbol -->
+                    <path d="M 25,68 C 35,50 50,48 50,68 C 50,48 65,50 75,68 Z" fill="none" stroke="#008A4B" stroke-width="3.5"/>
+                    <line x1="50" y1="22" x2="50" y2="72" stroke="#008A4B" stroke-width="4"/>
+                    <line x1="30" y1="78" x2="70" y2="78" stroke="#008A4B" stroke-width="3"/>
+                    <text x="50" y="42" font-family="sans-serif" font-weight="900" font-size="10" fill="#008A4B" text-anchor="middle">ĐHQGHN</text>
+                </svg>
+            </div>
+
+            <!-- Logo 2: Đại Học Công Nghệ (Circle Blue T) -->
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-full p-1 shadow-lg border-2 border-blue-700 flex items-center justify-center">
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                    <circle cx="50" cy="50" r="46" fill="none" stroke="#005BAC" stroke-width="4"/>
+                    <path d="M 28,26 L 72,26 L 72,40 L 58,40 L 58,74 L 42,74 L 42,40 L 28,40 Z" fill="#005BAC"/>
+                    <text x="50" y="86" font-family="sans-serif" font-weight="800" font-size="7.5" fill="#005BAC" text-anchor="middle">ĐẠI HỌC CÔNG NGHỆ</text>
+                </svg>
+            </div>
+
+            <!-- Logo 3: S&E (Shield / Space & Environment) -->
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-full p-1 shadow-lg border-2 border-indigo-950 flex items-center justify-center">
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                    <!-- Book / Shield navy background -->
+                    <path d="M 18,22 C 35,22 50,15 50,15 C 50,15 65,22 82,22 L 82,65 C 82,78 50,88 50,88 C 50,88 18,78 18,65 Z" fill="#0b1b3d"/>
+                    <text x="30" y="46" font-family="serif" font-weight="900" font-size="20" fill="#ffffff" text-anchor="middle">S</text>
+                    <text x="70" y="46" font-family="serif" font-weight="900" font-size="20" fill="#ffffff" text-anchor="middle">E</text>
+                    <path d="M 50,30 L 54,42 L 46,42 Z" fill="#38bdf8"/>
+                    <!-- Rocket symbol -->
+                    <path d="M 50,32 C 47,42 45,55 45,62 C 48,64 52,64 55,62 C 55,55 53,42 50,32 Z" fill="#ffffff"/>
+                    <circle cx="50" cy="48" r="2.5" fill="#0b1b3d"/>
+                </svg>
+            </div>
+
+        </div>
+
+        <!-- Central Glowing 3D Cloud with Neon Ring Halo -->
+        <div class="relative flex items-center justify-center my-6">
+            <!-- Neon Glowing Golden Halo Ring -->
+            <div class="w-48 h-28 sm:w-60 sm:h-36 rounded-full border-4 border-amber-400 neon-glow-ring flex items-center justify-center relative">
+                <!-- Inner Neon Secondary Accent -->
+                <div class="absolute inset-1 rounded-full border-2 border-yellow-300 opacity-80"></div>
+            </div>
+
+            <!-- 3D Cloud Graphic Centerpiece -->
+            <div class="absolute z-10 filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.35)] transform hover:scale-105 transition duration-300">
+                <svg width="180" height="110" viewBox="0 0 200 130" class="sm:w-[220px] sm:h-[135px]">
+                    <defs>
+                        <linearGradient id="cloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#7dd3fc" />
+                            <stop offset="50%" stop-color="#38bdf8" />
+                            <stop offset="100%" stop-color="#0284c7" />
+                        </linearGradient>
+                        <linearGradient id="cloudHighlight" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.8"/>
+                            <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Base 3D Cloud Bubbles -->
+                    <path d="M 40,95 
+                             A 35,35 0 0,1 45,35 
+                             A 40,40 0 0,1 115,25 
+                             A 42,42 0 0,1 170,60 
+                             A 32,32 0 0,1 165,95 Z" 
+                          fill="url(#cloudGrad)" />
+                    <!-- Front Bubble Overlay for 3D Volume -->
+                    <path d="M 35,95 C 35,80 50,70 65,72 C 75,55 105,50 120,68 C 135,62 165,75 165,95 Z" 
+                          fill="url(#cloudGrad)" opacity="0.95"/>
+                    <path d="M 45,45 A 30,30 0 0,1 100,32" fill="none" stroke="url(#cloudHighlight)" stroke-width="5" stroke-linecap="round"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Title & Subtitle Matching Design -->
+        <div class="mt-8 space-y-2">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black font-serif tracking-tight text-amber-900 dark:text-amber-100 drop-shadow-md" style="color: #b8860b;">
+                WeatherGuard
+            </h1>
+            <p class="text-base sm:text-lg md:text-xl font-bold tracking-wide text-amber-800 dark:text-amber-200" style="color: #c68a12;">
+                Trợ lý ảo thời tiết cá nhân
+            </p>
+        </div>
+
+    </div>
+
+    <!-- API Loading Overlay -->
+    <div id="apiLoadingOverlay" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex flex-col items-center justify-center transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="relative w-16 h-16 mb-4">
+            <div class="absolute inset-0 rounded-full border-4 border-cyan-500/20"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-cyan-400 border-t-transparent animate-spin"></div>
+            <i class="fa-solid fa-cloud-sun text-cyan-400 absolute inset-0 flex items-center justify-center text-xl"></i>
+        </div>
+        <div class="text-white text-sm font-semibold tracking-wide" id="loadingText">Đang tải dữ liệu thời tiết thực tế từ Open-Meteo...</div>
+        <div class="text-xs text-slate-400 mt-1">Đang truy vấn dữ liệu theo mốc giờ chuẩn xác</div>
+    </div>
+
+    <!-- Header Navigation Bar -->
+    <header class="sticky top-0 z-40 w-full bg-slate-900/95 backdrop-blur-md border-b border-slate-800 text-white shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            
+            <!-- Brand Logo & Live Badge -->
+            <div class="flex items-center space-x-3 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-shield-halved text-white text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-400">WeatherGuard</span>
+                        <span class="px-1.5 py-0.5 bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-extrabold rounded">PRO</span>
+                    </div>
+                    <span class="hidden sm:block text-[11px] text-slate-400 font-medium">Trợ Lý Ảo Thời Tiết Cá Nhân</span>
+                </div>
+            </div>
+
+            <!-- Global Search Box (Open-Meteo Geocoding API integration) -->
+            <div class="relative flex-1 max-w-md">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                    <input type="text" id="globalSearchInput" placeholder="Tìm thành phố (Hà Nội, Nam Định, Đà Nẵng, Tokyo...)" 
+                        class="w-full bg-slate-800/90 border border-slate-700 text-slate-100 rounded-xl pl-9 pr-9 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 placeholder-slate-400 shadow-inner">
+                    <div id="searchSpinner" class="hidden absolute right-3 top-2.5">
+                        <i class="fa-solid fa-circle-notch animate-spin text-cyan-400 text-xs"></i>
+                    </div>
+                </div>
+                <!-- Search Autocomplete Results Dropdown -->
+                <div id="globalSearchResults" class="hidden absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 max-h-72 overflow-y-auto divide-y divide-slate-800"></div>
+            </div>
+
+            <!-- Controls (Unit Toggle, Settings Modal, Theme Switch) -->
+            <div class="flex items-center space-x-2 shrink-0">
+                <!-- Location GPS Button -->
+                <button onclick="getUserCurrentLocation()" class="p-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 rounded-xl text-sm transition" title="Lấy định vị GPS thực tế">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                </button>
+
+                <!-- Temperature Unit Toggle -->
+                <button id="unitToggleBtn" onclick="toggleTempUnit()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition flex items-center space-x-1" title="Đổi đơn vị °C / °F">
+                    <span id="unitTextC" class="text-cyan-400 font-extrabold">°C</span>
+                    <span class="text-slate-500">/</span>
+                    <span id="unitTextF" class="text-slate-400">°F</span>
+                </button>
+
+                <!-- Personalization Modal Trigger -->
+                <button onclick="openModal('settingsModal')" class="p-2 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-xl text-sm transition relative" title="Tùy chỉnh ngưỡng nhạy cảm cá nhân">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-sm transition" title="Chuyển chế độ Tối / Sáng">
+                    <i id="themeIcon" class="fa-solid fa-sun text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Top Banner: City Presets & Query Timeline Selector -->
+        <section class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-950 rounded-2xl p-4 sm:p-6 text-white shadow-xl border border-slate-800 relative overflow-hidden">
+            <div class="absolute -right-12 -bottom-12 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="flex flex-col space-y-5 relative z-10">
+                <!-- Preset Cities Quick Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/80">
+                    <div class="flex items-center space-x-2 text-xs font-semibold text-slate-300">
+                        <i class="fa-solid fa-bolt text-amber-400"></i>
+                        <span>Địa điểm nhanh:</span>
+                    </div>
+                    <div id="quickPresetChips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Query Controls: Date Selector & 24h Hourly Slider -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <!-- Location & Date Info (5 cols) -->
+                    <div class="md:col-span-5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <h1 id="selectedCityTitle" class="text-xl sm:text-2xl font-black text-white">Hà Nội</h1>
+                                <span id="selectedCountryBadge" class="px-2 py-0.5 bg-cyan-500/20 text-cyan-300 text-xs rounded-md font-semibold border border-cyan-500/30">Việt Nam</span>
+                            </div>
+                            <button onclick="toggleFavoriteCurrentLocation()" id="favCurrentBtn" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium border border-slate-700 transition flex items-center space-x-1">
+                                <i class="fa-regular fa-star text-amber-400"></i>
+                                <span id="favBtnLabel">Lưu yêu thích</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center space-x-3 text-xs text-slate-400">
+                            <span><i class="fa-solid fa-location-dot text-cyan-400 mr-1"></i><span id="cityCoords">21.02°N, 105.84°E</span></span>
+                            <span>•</span>
+                            <span><i class="fa-solid fa-database text-emerald-400 mr-1"></i>Open-Meteo Weather API</span>
+                        </div>
+                    </div>
+
+                    <!-- Date & Hour Query Slider (7 cols) -->
+                    <div class="md:col-span-7 bg-slate-800/80 p-3.5 rounded-xl border border-slate-700/80 space-y-3">
+                        <div class="flex items-center justify-between text-xs">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-calendar-day text-cyan-400"></i>
+                                <label class="font-semibold text-slate-200">Chọn Ngày:</label>
+                                <select id="queryDatePicker" onchange="onDateChanged(this.value)" class="bg-slate-900 text-cyan-300 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                                </select>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-slate-400">Mốc giờ chọn: </span>
+                                <strong id="selectedHourLabel" class="text-amber-400 text-sm font-extrabold">12:00</strong>
+                            </div>
+                        </div>
+
+                        <!-- 24-Hour Slider -->
+                        <div class="relative flex items-center space-x-3">
+                            <span class="text-[10px] text-slate-400 font-bold">00:00</span>
+                            <input type="range" id="hourSlider" min="0" max="23" step="1" value="12" 
+                                class="w-full accent-cyan-400 cursor-pointer h-2 bg-slate-700 rounded-lg">
+                            <span class="text-[10px] text-slate-400 font-bold">23:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Detailed Real-Time Weather Indicators Panel & Personal Threshold Summary -->
+        <section class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Detailed Weather Parameters Grid (3 Cols) -->
+            <div class="lg:col-span-3 glass-card rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200 dark:border-slate-800 relative">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <div class="flex items-center space-x-3">
+                            <i id="weatherIconLarge" class="fa-solid fa-sun text-amber-500 text-3xl"></i>
+                            <div>
+                                <div id="weatherConditionText" class="text-lg font-bold text-slate-900 dark:text-white">Nắng quang mây</div>
+                                <div id="weatherTimestampLabel" class="text-xs text-slate-500 dark:text-slate-400">Mốc giờ: 12:00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Overall Comfort Status Badge -->
+                    <div id="overallComfortBadge" class="flex items-center space-x-3 bg-emerald-500/10 border border-emerald-500/30 px-4 py-2 rounded-xl">
+                        <i id="overallComfortIcon" class="fa-solid fa-face-smile text-emerald-500 text-2xl"></i>
+                        <div>
+                            <div class="text-[10px] uppercase font-extrabold text-slate-400">Đánh giá chung</div>
+                            <div id="overallComfortText" class="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">Thời Tiết An Toàn</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comprehensive 10 Weather Metrics Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 pt-5">
+                    <!-- 1. Temp & Feels Like -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-temperature-half text-amber-500"></i>
+                            <span>Nhiệt Độ</span>
+                        </div>
+                        <span id="metricTemp" class="text-lg font-extrabold text-slate-900 dark:text-white">--</span>
+                        <span id="metricFeelsLike" class="text-[11px] text-amber-500 font-medium">Cảm giác: --</span>
+                    </div>
+
+                    <!-- 2. UV Index & Level -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-sun-plant-wilt text-orange-500"></i>
+                            <span>Chỉ Số UV</span>
+                        </div>
+                        <span id="metricUv" class="text-lg font-extrabold text-slate-900 dark:text-white">--</span>
+                        <span id="metricUvLabel" class="text-[11px] text-orange-400 font-bold">Mức: --</span>
+                    </div>
+
+                    <!-- 3. Dew Point -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-temperature-arrow-down text-cyan-400"></i>
+                            <span>Điểm Sương</span>
+                        </div>
+                        <span id="metricDewPoint" class="text-lg font-extrabold text-slate-900 dark:text-white">--</span>
+                        <span class="text-[11px] text-slate-400">Độ ngưng tụ</span>
+                    </div>
+
+                    <!-- 4. Humidity -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-droplet text-cyan-500"></i>
+                            <span>Độ Ẩm Tương Đối</span>
+                        </div>
+                        <span id="metricHumidity" class="text-lg font-extrabold text-slate-900 dark:text-white">--%</span>
+                        <span id="metricHumidityState" class="text-[11px] text-slate-400">Ẩm ướt</span>
+                    </div>
+
+                    <!-- 5. Pressure MSL -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-gauge-high text-indigo-400"></i>
+                            <span>Áp Suất Biển</span>
+                        </div>
+                        <span id="metricPressure" class="text-lg font-extrabold text-slate-900 dark:text-white">-- hPa</span>
+                        <span class="text-[11px] text-slate-400">Mực nước biển</span>
+                    </div>
+
+                    <!-- 6. Wind Speed, Gusts & Beaufort -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-wind text-teal-400"></i>
+                            <span>Gió & Giật</span>
+                        </div>
+                        <span id="metricWind" class="text-lg font-extrabold text-slate-900 dark:text-white">-- km/h</span>
+                        <span id="metricWindGusts" class="text-[11px] text-teal-400 font-semibold">Giật: -- km/h</span>
+                    </div>
+
+                    <!-- 7. Wind Direction & Compass -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-compass text-sky-400"></i>
+                            <span>Hướng Gió (16 Hướng)</span>
+                        </div>
+                        <span id="metricWindCompass" class="text-base font-extrabold text-slate-900 dark:text-white">--</span>
+                        <span id="metricWindDegree" class="text-[11px] text-slate-400">Góc: --°</span>
+                    </div>
+
+                    <!-- 8. Rain Probability & Amount -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-cloud-showers-heavy text-blue-500"></i>
+                            <span>Mưa & Xác Suất</span>
+                        </div>
+                        <span id="metricRainProb" class="text-lg font-extrabold text-slate-900 dark:text-white">--%</span>
+                        <span id="metricRainMm" class="text-[11px] text-blue-400 font-semibold">Lượng: -- mm/h</span>
+                    </div>
+
+                    <!-- 9. Cloud Cover & Visibility -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-eye text-violet-400"></i>
+                            <span>Mây & Tầm Nhìn</span>
+                        </div>
+                        <span id="metricVisibility" class="text-lg font-extrabold text-slate-900 dark:text-white">-- km</span>
+                        <span id="metricCloudCover" class="text-[11px] text-violet-400 font-semibold">Mây phủ: --%</span>
+                    </div>
+
+                    <!-- 10. Thom Discomfort Index (DI) -->
+                    <div class="flex flex-col p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800">
+                        <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                            <i class="fa-solid fa-face-grimace text-rose-400"></i>
+                            <span>Chỉ Số Thom (DI)</span>
+                        </div>
+                        <span id="metricThomVal" class="text-lg font-extrabold text-slate-900 dark:text-white">--</span>
+                        <span id="metricThomState" class="text-[11px] text-rose-400 font-semibold">Mức: --</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Threshold Summary (NO < OR > SYMBOLS) -->
+            <div class="glass-card rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider flex items-center space-x-2">
+                            <i class="fa-solid fa-user-shield text-cyan-400"></i>
+                            <span>Ngưỡng Nhạy Cảm Cá Nhân</span>
+                        </h3>
+                        <button onclick="openModal('settingsModal')" class="text-xs text-cyan-400 hover:underline font-semibold">Chỉnh sửa</button>
+                    </div>
+
+                    <!-- Labels strictly without < or > signs -->
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between items-center p-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-900/60">
+                            <span class="text-slate-500 dark:text-slate-400">Ngưỡng quá nóng:</span>
+                            <span id="profileHeatVal" class="font-bold text-amber-500">35 °C</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-900/60">
+                            <span class="text-slate-500 dark:text-slate-400">Ngưỡng quá lạnh:</span>
+                            <span id="profileColdVal" class="font-bold text-blue-400">16 °C</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-900/60">
+                            <span class="text-slate-500 dark:text-slate-400">Ngưỡng gió mạnh:</span>
+                            <span id="profileWindVal" class="font-bold text-teal-400">30 km/h</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-900/60">
+                            <span class="text-slate-500 dark:text-slate-400">Ngưỡng mưa lớn:</span>
+                            <span id="profileRainVal" class="font-bold text-cyan-400">5 mm/h (50%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                    <span>Cấu hình tự động lưu</span>
+                    <i class="fa-solid fa-floppy-disk text-emerald-400"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 Severe Weather Risk Cards -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="w-2.5 h-6 bg-cyan-500 rounded-full"></div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Đánh Giá 4 Chỉ Số Rủi Ro Thời Tiết Cá Nhân Hóa</h2>
+                </div>
+                <span class="text-xs text-slate-500 dark:text-slate-400">Tự động tính toán theo mốc nhạy cảm cài đặt</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                <!-- 1. CẢM GIÁC NHIỆT ĐỘ (Gộp Quá Nóng & Quá Lạnh với Thước Đồ Cân Bằng) -->
+                <div class="glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col justify-between transition hover:shadow-xl relative overflow-hidden">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">1. Cảm Giác Nhiệt Độ</span>
+                            <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-500 to-amber-500 text-white flex items-center justify-center text-xs shadow-md">
+                                <i class="fa-solid fa-temperature-half"></i>
+                            </div>
+                        </div>
+
+                        <div class="flex items-baseline space-x-2 mb-3">
+                            <span id="cardTempScore" class="text-3xl font-black text-amber-500">--%</span>
+                            <span id="cardTempBadge" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-500">--</span>
+                        </div>
+
+                        <!-- Dynamic Temperature Sensation Scale Bar -->
+                        <div class="space-y-1.5 my-3">
+                            <div class="flex justify-between text-[10px] font-bold">
+                                <span class="text-blue-400 flex items-center"><i class="fa-solid fa-snowflake mr-1"></i>QUÁ LẠNH</span>
+                                <span class="text-emerald-400 font-extrabold flex items-center"><i class="fa-solid fa-face-smile mr-1"></i>DỄ CHỊU CÁ NHÂN</span>
+                                <span class="text-amber-500 flex items-center">QUÁ NÓNG<i class="fa-solid fa-fire ml-1"></i></span>
+                            </div>
+
+                            <!-- Scale Track -->
+                            <div class="relative w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full overflow-visible border border-slate-300 dark:border-slate-700 p-0.5">
+                                <!-- Gradient background bar -->
+                                <div class="w-full h-full rounded-full bg-gradient-to-r from-blue-500 via-emerald-400 to-amber-500 opacity-80"></div>
+                                
+                                <!-- Center Fixed Dot: Ideal Personal Balance at 50% -->
+                                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-400 shadow-md z-10 flex items-center justify-center" title="Mức chịu đựng cá nhân lý tưởng">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+                                </div>
+
+                                <!-- Dynamic Moving Weather Marker -->
+                                <div id="cardTempMovingDot" class="absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-cyan-300 border-2 border-white shadow-xl z-20 transition-all duration-500 flex items-center justify-center" style="left: 50%;">
+                                    <div class="w-2 h-2 rounded-full bg-slate-900 animate-ping opacity-75"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between text-[9px] text-slate-400 pt-0.5">
+                                <span id="scaleColdLimit">Lạnh: --°C</span>
+                                <span class="text-emerald-400 font-semibold">Cân bằng</span>
+                                <span id="scaleHeatLimit">Nóng: --°C</span>
+                            </div>
+                        </div>
+
+                        <p id="cardTempDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">Đang tính toán mức cảm giác nhiệt độ...</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Cảm giác thực: <strong id="cardTempApparent" class="text-slate-800 dark:text-slate-200">--</strong></span>
+                        <span id="cardTempDeviationText" class="font-bold text-cyan-400">--</span>
+                    </div>
+                </div>
+
+                <!-- 2. GIÓ MẠNH -->
+                <div class="glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col justify-between transition hover:shadow-xl">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">2. Gió Mạnh</span>
+                            <div class="w-7 h-7 rounded-full bg-teal-500/10 text-teal-400 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-wind"></i>
+                            </div>
+                        </div>
+
+                        <div class="flex items-baseline space-x-2 mb-2">
+                            <span id="cardWindPercent" class="text-3xl font-black text-teal-400">--%</span>
+                            <span id="cardWindBadge" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-teal-500/20 text-teal-400">--</span>
+                        </div>
+
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden mb-3">
+                            <div id="cardWindBar" class="bg-teal-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+
+                        <p id="cardWindDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">Đang tính toán rủi ro...</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Cấp Beaufort: <strong id="cardWindBeaufort" class="text-slate-800 dark:text-slate-200">--</strong></span>
+                        <i class="fa-solid fa-flag text-teal-400"></i>
+                    </div>
+                </div>
+
+                <!-- 3. MƯA NHIỀU -->
+                <div class="glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col justify-between transition hover:shadow-xl">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">3. Mưa Nhiều</span>
+                            <div class="w-7 h-7 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-cloud-showers-heavy"></i>
+                            </div>
+                        </div>
+
+                        <div class="flex items-baseline space-x-2 mb-2">
+                            <span id="cardRainPercent" class="text-3xl font-black text-cyan-400">--%</span>
+                            <span id="cardRainBadge" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-cyan-500/20 text-cyan-400">--</span>
+                        </div>
+
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden mb-3">
+                            <div id="cardRainBar" class="bg-cyan-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+
+                        <p id="cardRainDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">Đang tính toán rủi ro...</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Xác suất / Lượng: <strong id="cardRainAmount" class="text-slate-800 dark:text-slate-200">--</strong></span>
+                        <i class="fa-solid fa-umbrella text-cyan-400"></i>
+                    </div>
+                </div>
+
+                <!-- 4. MỨC KHÓ CHỊU -->
+                <div class="glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col justify-between transition hover:shadow-xl">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">4. Mức Khó Chịu</span>
+                            <div class="w-7 h-7 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-face-grimace"></i>
+                            </div>
+                        </div>
+
+                        <div class="flex items-baseline space-x-2 mb-2">
+                            <span id="cardDiscomfortPercent" class="text-3xl font-black text-rose-500">--%</span>
+                            <span id="cardDiscomfortBadge" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-rose-500/20 text-rose-500">--</span>
+                        </div>
+
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden mb-3">
+                            <div id="cardDiscomfortBar" class="bg-rose-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+
+                        <p id="cardDiscomfortDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">Đang tính toán rủi ro...</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Thom Index (DI): <strong id="cardThomValue" class="text-slate-800 dark:text-slate-200">--</strong></span>
+                        <i class="fa-solid fa-temperature-full text-rose-500"></i>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Dynamic Chart & 7-Day Forecast Tabs -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200 dark:border-slate-800 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-line text-cyan-400"></i>
+                        <span>Diễn Biến 24 Giờ & Dự Báo 7 Ngày Thực Tế</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Dữ liệu thời tiết chính xác theo giờ của ngày đang chọn</p>
+                </div>
+
+                <!-- View Switcher -->
+                <div class="flex items-center space-x-2 bg-slate-200 dark:bg-slate-900 p-1 rounded-xl">
+                    <button onclick="switchViewMode('chart')" id="tabBtnChart" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-sm">
+                        <i class="fa-solid fa-chart-area mr-1"></i>Biểu Đồ 24H
+                    </button>
+                    <button onclick="switchViewMode('forecast7')" id="tabBtnForecast" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                        <i class="fa-solid fa-calendar-days mr-1"></i>Dự Báo 7 Ngày
+                    </button>
+                </div>
+            </div>
+
+            <!-- View 1: Chart container -->
+            <div id="viewChartContainer" class="relative w-full h-72 sm:h-80">
+                <canvas id="weatherHourlyChart"></canvas>
+            </div>
+
+            <!-- View 2: 7-Day Forecast Grid -->
+            <div id="view7DayContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+            </div>
+        </section>
+
+        <!-- Ultra Detailed Recommendations & Interactive Gear Checklist -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Super Detailed Outfits Category (7 Cols) -->
+            <div class="lg:col-span-7 glass-card rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-pink-500/10 text-pink-500 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-shirt"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 dark:text-white text-sm">Gợi Ý Trang Phục Chi Tiết Theo Thời Tiết Thực</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Áo, Quần & Phụ kiện cá nhân tự động phân tích theo mốc giờ</p>
+                        </div>
+                    </div>
+                    <span id="outfitTempBadge" class="px-2.5 py-1 bg-amber-500/10 text-amber-500 text-xs font-extrabold rounded-lg border border-amber-500/20">--</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="recomOutfitGrid">
+                    <!-- Top clothing, bottom clothing, accessories populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Essential Gear & Safety Protection Checklist (5 Cols) -->
+            <div class="lg:col-span-5 glass-card rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-square-check"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 dark:text-white text-sm">Danh Mục Vật Dụng & Bảo Hộ Cá Nhân</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Đánh dấu tích để chuẩn bị trước khi ra ngoài</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="recomGearChecklist" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    <!-- Checkbox items populated dynamically -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto bg-slate-900 border-t border-slate-800 text-slate-400 py-6 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center space-x-2">
+                <span class="font-black text-cyan-400">MeteoRisk PRO</span>
+                <span>— Open-Meteo Realtime Forecast Engine</span>
+            </div>
+            <div class="text-slate-500 text-[11px]">
+                Tính toán chỉ số Thom DI & phân tích nguy cơ dựa trên dữ liệu thực tế
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- Personalization Modal (NO < or > SYMBOLS IN LABELS) -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white">Cấu Hình Ngưỡng Cá Nhân</h3>
+                </div>
+                <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-200">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Form Sliders without any < or > symbols -->
+            <div class="space-y-4 text-xs">
+                <!-- Heat Threshold Slider -->
+                <div class="p-3 bg-slate-100 dark:bg-slate-800/60 rounded-xl space-y-2">
+                    <div class="flex justify-between items-center font-bold">
+                        <label class="text-slate-700 dark:text-slate-200">Ngưỡng quá nóng (°C):</label>
+                        <span id="modalHeatVal" class="text-amber-500 font-extrabold text-sm">35 °C</span>
+                    </div>
+                    <input type="range" id="inputHeatThresh" min="28" max="42" value="35" step="1" 
+                        oninput="document.getElementById('modalHeatVal').innerText = this.value + ' °C'"
+                        class="w-full accent-amber-500 cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                        <span>28 °C (Nhạy cảm nhiệt)</span>
+                        <span>42 °C (Chịu nhiệt tốt)</span>
+                    </div>
+                </div>
+
+                <!-- Cold Threshold Slider -->
+                <div class="p-3 bg-slate-100 dark:bg-slate-800/60 rounded-xl space-y-2">
+                    <div class="flex justify-between items-center font-bold">
+                        <label class="text-slate-700 dark:text-slate-200">Ngưỡng quá lạnh (°C):</label>
+                        <span id="modalColdVal" class="text-blue-400 font-extrabold text-sm">16 °C</span>
+                    </div>
+                    <input type="range" id="inputColdThresh" min="5" max="22" value="16" step="1" 
+                        oninput="document.getElementById('modalColdVal').innerText = this.value + ' °C'"
+                        class="w-full accent-blue-400 cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                        <span>5 °C (Chịu lạnh tốt)</span>
+                        <span>22 °C (Nhạy cảm lạnh)</span>
+                    </div>
+                </div>
+
+                <!-- Wind Threshold Slider -->
+                <div class="p-3 bg-slate-100 dark:bg-slate-800/60 rounded-xl space-y-2">
+                    <div class="flex justify-between items-center font-bold">
+                        <label class="text-slate-700 dark:text-slate-200">Ngưỡng gió mạnh (km/h):</label>
+                        <span id="modalWindVal" class="text-teal-400 font-extrabold text-sm">30 km/h</span>
+                    </div>
+                    <input type="range" id="inputWindThresh" min="15" max="60" value="30" step="5" 
+                        oninput="document.getElementById('modalWindVal').innerText = this.value + ' km/h'"
+                        class="w-full accent-teal-400 cursor-pointer">
+                </div>
+
+                <!-- Rain Threshold Slider -->
+                <div class="p-3 bg-slate-100 dark:bg-slate-800/60 rounded-xl space-y-2">
+                    <div class="flex justify-between items-center font-bold">
+                        <label class="text-slate-700 dark:text-slate-200">Ngưỡng mưa lớn (mm/h):</label>
+                        <span id="modalRainVal" class="text-cyan-400 font-extrabold text-sm">5 mm/h</span>
+                    </div>
+                    <input type="range" id="inputRainThresh" min="1" max="20" value="5" step="1" 
+                        oninput="document.getElementById('modalRainVal').innerText = this.value + ' mm/h'"
+                        class="w-full accent-cyan-400 cursor-pointer">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button onclick="closeModal('settingsModal')" class="px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl">Hủy</button>
+                <button onclick="savePersonalizationSettings()" class="px-5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold rounded-xl shadow-md">Lưu Cấu Hình</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- Main Logic Script -->
+    <script>
+        // Default Preset Cities
+        const DEFAULT_PRESETS = [
+            { name: "Hà Nội", country: "Việt Nam", lat: 21.0245, lon: 105.8412 },
+            { name: "TP. Hồ Chí Minh", country: "Việt Nam", lat: 10.8231, lon: 106.6297 },
+            { name: "Đà Nẵng", country: "Việt Nam", lat: 16.0544, lon: 108.2022 },
+            { name: "Nam Định", country: "Việt Nam", lat: 20.4200, lon: 106.1683 },
+            { name: "Hải Phòng", country: "Việt Nam", lat: 20.8449, lon: 106.6881 },
+            { name: "Đà Lạt", country: "Việt Nam", lat: 11.9404, lon: 108.4583 },
+            { name: "Sa Pa", country: "Việt Nam", lat: 22.3364, lon: 103.8438 }
+        ];
+
+        // Global Application State
+        const state = {
+            theme: 'dark',
+            unit: 'C',
+            currentLocation: { ...DEFAULT_PRESETS[0] },
+            selectedDate: '',
+            selectedHour: 12,
+            favorites: ['Hà Nội', 'TP. Hồ Chí Minh', 'Nam Định'],
+            userProfile: {
+                heatThreshold: 35, // °C
+                coldThreshold: 16, // °C
+                windThreshold: 30, // km/h
+                rainThreshold: 5   // mm/h
+            },
+            gearCheckedState: {},
+            apiCache: null,
+            viewMode: 'chart'
+        };
+
+        let hourlyChartInstance = null;
+        let searchDebounceTimer = null;
+
+        // Initialization
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Auto hide Splash Screen after exactly 2000ms with a 700ms smooth fade out
+            setTimeout(() => {
+                const splash = document.getElementById('introSplashScreen');
+                if (splash) {
+                    splash.style.opacity = '0';
+                    setTimeout(() => {
+                        splash.style.display = 'none';
+                    }, 700);
+                }
+            }, 2000);
+
+            loadStateFromStorage();
+            applyTheme();
+            renderPresetChips();
+
+            const today = new Date();
+            state.selectedDate = formatDateToISO(today);
+
+            setupDatePickerOptions();
+            setupEventListeners();
+
+            await fetchWeatherData(state.currentLocation.lat, state.currentLocation.lon);
+        });
+
+        function loadStateFromStorage() {
+            const saved = localStorage.getItem('meteorisk_pro_state_v3');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.userProfile) state.userProfile = { ...state.userProfile, ...parsed.userProfile };
+                    if (parsed.favorites) state.favorites = parsed.favorites;
+                    if (parsed.unit) state.unit = parsed.unit;
+                    if (parsed.theme) state.theme = parsed.theme;
+                    if (parsed.lastLocation) state.currentLocation = parsed.lastLocation;
+                    if (parsed.gearCheckedState) state.gearCheckedState = parsed.gearCheckedState;
+                } catch (e) { console.error("LocalStorage load error:", e); }
+            }
+
+            // Sync Settings Modal Inputs (NO < OR > SYMBOLS IN DISPLAY)
+            document.getElementById('inputHeatThresh').value = state.userProfile.heatThreshold;
+            document.getElementById('modalHeatVal').innerText = state.userProfile.heatThreshold + ' °C';
+            document.getElementById('inputColdThresh').value = state.userProfile.coldThreshold;
+            document.getElementById('modalColdVal').innerText = state.userProfile.coldThreshold + ' °C';
+            document.getElementById('inputWindThresh').value = state.userProfile.windThreshold;
+            document.getElementById('modalWindVal').innerText = state.userProfile.windThreshold + ' km/h';
+            document.getElementById('inputRainThresh').value = state.userProfile.rainThreshold;
+            document.getElementById('modalRainVal').innerText = state.userProfile.rainThreshold + ' mm/h';
+        }
+
+        function saveStateToStorage() {
+            localStorage.setItem('meteorisk_pro_state_v3', JSON.stringify({
+                userProfile: state.userProfile,
+                favorites: state.favorites,
+                unit: state.unit,
+                theme: state.theme,
+                lastLocation: state.currentLocation,
+                gearCheckedState: state.gearCheckedState
+            }));
+        }
+
+        function setupDatePickerOptions() {
+            const picker = document.getElementById('queryDatePicker');
+            picker.innerHTML = '';
+            const today = new Date();
+            
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() + i);
+                const iso = formatDateToISO(d);
+                const dayLabel = i === 0 ? 'Hôm nay' : (i === 1 ? 'Ngày mai' : `Thứ ${d.getDay() === 0 ? 'CN' : d.getDay() + 1}`);
+                const dateStr = `${d.getDate()}/${d.getMonth()+1}`;
+                
+                const opt = document.createElement('option');
+                opt.value = iso;
+                opt.innerText = `${dayLabel} (${dateStr})`;
+                if (i === 0) opt.selected = true;
+                picker.appendChild(opt);
+            }
+        }
+
+        function setupEventListeners() {
+            const hourSlider = document.getElementById('hourSlider');
+            hourSlider.addEventListener('input', (e) => {
+                state.selectedHour = parseInt(e.target.value);
+                document.getElementById('selectedHourLabel').innerText = `${String(state.selectedHour).padStart(2, '0')}:00`;
+                updateDashboardFromCache();
+            });
+
+            const searchInput = document.getElementById('globalSearchInput');
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchDebounceTimer);
+                const query = e.target.value.trim();
+                if (query.length < 2) {
+                    document.getElementById('globalSearchResults').classList.add('hidden');
+                    return;
+                }
+                document.getElementById('searchSpinner').classList.remove('hidden');
+                searchDebounceTimer = setTimeout(() => searchGeocodingAPI(query), 400);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#globalSearchInput') && !e.target.closest('#globalSearchResults')) {
+                    document.getElementById('globalSearchResults').classList.add('hidden');
+                }
+            });
+        }
+
+        // Open-Meteo Weather API Fetch with Standardized Units
+        async function fetchWeatherData(lat, lon) {
+            showLoading(true, `Đang tải thời tiết thực tế cho ${state.currentLocation.name}...`);
+            try {
+                // Request detailed metrics with explicit wind_speed_unit=kmh and pressure_msl
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,visibility,dew_point_2m&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,visibility,dew_point_2m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&wind_speed_unit=kmh&timezone=auto`;
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Không thể tải dữ liệu thời tiết API.");
+                
+                const data = await response.json();
+                state.apiCache = data;
+
+                document.getElementById('selectedCityTitle').innerText = state.currentLocation.name;
+                document.getElementById('selectedCountryBadge').innerText = state.currentLocation.country || 'Địa điểm';
+                document.getElementById('cityCoords').innerText = `${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E`;
+
+                updateFavoriteButtonState();
+                updateDashboardFromCache();
+                showToast(`Cập nhật thành công: ${state.currentLocation.name}`, 'success');
+
+            } catch (err) {
+                console.error("API Fetch Error:", err);
+                showToast("Lỗi kết nối API thời tiết.", "error");
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function searchGeocodingAPI(query) {
+            try {
+                const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=vi&format=json`;
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                const resultsBox = document.getElementById('globalSearchResults');
+                resultsBox.innerHTML = '';
+
+                if (!data.results || data.results.length === 0) {
+                    resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Không tìm thấy địa điểm "${query}"</div>`;
+                } else {
+                    data.results.forEach(item => {
+                        const country = item.country ? `, ${item.country}` : '';
+                        const admin = item.admin1 ? ` (${item.admin1})` : '';
+                        resultsBox.innerHTML += `
+                            <button onclick="selectSearchResult('${item.name.replace(/'/g, "\\'")}', '${(item.country||'').replace(/'/g, "\\'")}', ${item.latitude}, ${item.longitude})" 
+                                class="w-full text-left px-4 py-2.5 text-xs text-slate-200 hover:bg-slate-800 flex justify-between items-center transition">
+                                <div>
+                                    <strong class="text-cyan-300 font-bold">${item.name}</strong>
+                                    <span class="text-slate-400 text-[11px]">${admin}${country}</span>
+                                </div>
+                                <i class="fa-solid fa-arrow-right text-slate-500 text-xs"></i>
+                            </button>
+                        `;
+                    });
+                }
+                resultsBox.classList.remove('hidden');
+            } catch (e) {
+                console.error("Geocoding Error:", e);
+            } finally {
+                document.getElementById('searchSpinner').classList.add('hidden');
+            }
+        }
+
+        function selectSearchResult(name, country, lat, lon) {
+            state.currentLocation = { name, country, lat, lon };
+            document.getElementById('globalSearchInput').value = name;
+            document.getElementById('globalSearchResults').classList.add('hidden');
+            saveStateToStorage();
+            fetchWeatherData(lat, lon);
+        }
+
+        function getUserCurrentLocation() {
+            if (navigator.geolocation) {
+                showLoading(true, "Đang định vị GPS...");
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const lat = pos.coords.latitude;
+                        const lon = pos.coords.longitude;
+                        state.currentLocation = { name: "Vị trí GPS thực tế", country: "Tọa độ GPS", lat, lon };
+                        fetchWeatherData(lat, lon);
+                    },
+                    (err) => {
+                        showLoading(false);
+                        showToast("Không thể lấy vị trí GPS từ thiết bị.", "error");
+                    }
+                );
+            } else {
+                showToast("Trình duyệt không hỗ trợ Geolocation.", "error");
+            }
+        }
+
+        // Metrics Processing & Computation
+        function updateDashboardFromCache() {
+            if (!state.apiCache || !state.apiCache.hourly) return;
+
+            const hourly = state.apiCache.hourly;
+            
+            // ACCURATE HOURLY INDEX MATCHING
+            const targetTimeStr = `${state.selectedDate}T${String(state.selectedHour).padStart(2, '0')}:00`;
+            let idx = hourly.time.findIndex(t => t.startsWith(targetTimeStr));
+            if (idx === -1) {
+                // Fallback to day calculation if index format slightly differs
+                const dayIdx = state.apiCache.daily.time.indexOf(state.selectedDate);
+                idx = (dayIdx !== -1 ? dayIdx : 0) * 24 + state.selectedHour;
+                if (idx >= hourly.time.length) idx = 0;
+            }
+
+            // Extract with safety null checks & unit fallbacks
+            const temp = hourly.temperature_2m[idx] ?? 0;
+            const apparentTemp = hourly.apparent_temperature[idx] ?? temp;
+            const humidity = hourly.relative_humidity_2m[idx] ?? 50;
+            const dewPoint = hourly.dew_point_2m ? (hourly.dew_point_2m[idx] ?? (temp - ((100 - humidity)/5))) : (temp - ((100 - humidity)/5));
+            const pressure = hourly.pressure_msl ? (hourly.pressure_msl[idx] ?? 1013) : 1013;
+            const windSpeed = hourly.wind_speed_10m[idx] ?? 0;
+            const windGusts = hourly.wind_gusts_10m ? (hourly.wind_gusts_10m[idx] ?? windSpeed) : windSpeed;
+            const windDir = hourly.wind_direction_10m[idx] ?? 0;
+            const rainProb = hourly.precipitation_probability ? (hourly.precipitation_probability[idx] ?? 0) : 0;
+            const precipitation = hourly.precipitation ? (hourly.precipitation[idx] ?? 0) : 0;
+            const uvIndex = hourly.uv_index ? (hourly.uv_index[idx] ?? 0) : 0;
+            const cloudCover = hourly.cloud_cover ? (hourly.cloud_cover[idx] ?? 0) : 0;
+            const visibilityMeters = hourly.visibility ? (hourly.visibility[idx] ?? 10000) : 10000;
+            const visibilityKm = (visibilityMeters / 1000).toFixed(1);
+            const weatherCode = hourly.weather_code[idx] ?? 0;
+
+            // Compute Thom Discomfort Index (DI = T - (0.55 - 0.055*RH/100)*(T - 14.5))
+            const thomIndex = Math.round((temp - (0.55 - 0.055 * (humidity / 100)) * (temp - 14.5)) * 10) / 10;
+
+            const currentMetrics = {
+                temp, apparentTemp, humidity, dewPoint, pressure,
+                windSpeed, windGusts, windDir, rainProb, precipitation,
+                uvIndex, cloudCover, visibilityKm, weatherCode, thomIndex
+            };
+
+            const risks = computeRisks(currentMetrics);
+
+            renderSnapshotUI(currentMetrics);
+            renderRiskCardsUI(risks, currentMetrics);
+            renderDetailedOutfitsAndGear(currentMetrics);
+
+            if (state.viewMode === 'chart') {
+                renderHourlyChart();
+            } else {
+                render7DayForecastGrid();
+            }
+        }
+
+        // Compute 4 Severe Risks & Temperature Scale Position
+        function computeRisks(m) {
+            const P = state.userProfile;
+
+            // Ideal comfort midpoint
+            const idealTemp = (P.coldThreshold + P.heatThreshold) / 2;
+            const actTemp = m.apparentTemp;
+
+            // Range for visual slider dot positioning (Min cold limit - 10°C to Max heat limit + 10°C)
+            const minScaleTemp = P.coldThreshold - 10;
+            const maxScaleTemp = P.heatThreshold + 10;
+            
+            // Map actual temperature relative to range where ideal center is at 50%
+            let tempDotPercent = 50;
+            if (actTemp > idealTemp) {
+                const rightSpan = maxScaleTemp - idealTemp;
+                tempDotPercent = 50 + ((actTemp - idealTemp) / rightSpan) * 50;
+            } else if (actTemp < idealTemp) {
+                const leftSpan = idealTemp - minScaleTemp;
+                tempDotPercent = 50 - ((idealTemp - actTemp) / leftSpan) * 50;
+            }
+            tempDotPercent = Math.min(96, Math.max(4, Math.round(tempDotPercent)));
+
+            // Temperature Risk Score (0 - 100%)
+            let tempRiskScore = 10;
+            let tempStatusMsg = "";
+            let tempDevText = "";
+
+            if (actTemp > P.heatThreshold) {
+                const heatDiff = Math.round((actTemp - P.heatThreshold) * 10) / 10;
+                tempRiskScore = 40 + heatDiff * 12;
+                if (m.uvIndex > 7) tempRiskScore += 10;
+                tempStatusMsg = `Lệch về bên QUÁ NÓNG (+${heatDiff}°C) so với ngưỡng chịu nóng (${P.heatThreshold}°C).`;
+                tempDevText = `+${heatDiff}°C Nóng`;
+            } else if (actTemp < P.coldThreshold) {
+                const coldDiff = Math.round((P.coldThreshold - actTemp) * 10) / 10;
+                tempRiskScore = 40 + coldDiff * 12;
+                if (m.windSpeed > 20) tempRiskScore += 10;
+                tempStatusMsg = `Lệch về bên QUÁ LẠNH (-${coldDiff}°C) so với ngưỡng chịu lạnh (${P.coldThreshold}°C).`;
+                tempDevText = `-${coldDiff}°C Lạnh`;
+            } else {
+                tempRiskScore = 10 + Math.abs(actTemp - idealTemp) * 1.8;
+                tempStatusMsg = `Thoải mái cá nhân (Nằm trong dải dễ chịu từ ${P.coldThreshold}°C tới ${P.heatThreshold}°C).`;
+                tempDevText = `Cân bằng`;
+            }
+
+            tempRiskScore = Math.min(100, Math.max(5, Math.round(tempRiskScore)));
+
+            // 2. Wind Risk
+            let windScore = Math.min(100, Math.max(5, Math.round((m.windSpeed / P.windThreshold) * 50)));
+
+            // 3. Rain Risk
+            let rainScore = Math.min(100, Math.max(5, Math.round((m.precipitation / P.rainThreshold) * 60 + m.rainProb * 0.4)));
+
+            // 4. Thom Discomfort Index Risk
+            let discomfortScore = 15;
+            if (m.thomIndex >= 21) discomfortScore = 35 + (m.thomIndex - 21) * 7.5;
+            if (m.thomIndex >= 28) discomfortScore = 75 + (m.thomIndex - 28) * 6;
+            discomfortScore = Math.min(100, Math.max(5, Math.round(discomfortScore)));
+
+            return { 
+                tempRiskScore, 
+                tempDotPercent, 
+                tempStatusMsg, 
+                tempDevText,
+                windScore, 
+                rainScore, 
+                discomfortScore 
+            };
+        }
+
+        // Detailed Snapshot Rendering
+        function renderSnapshotUI(m) {
+            const wmo = interpretWMO(m.weatherCode);
+            document.getElementById('weatherIconLarge').className = `fa-solid ${wmo.icon} ${wmo.color} text-3xl`;
+            document.getElementById('weatherConditionText').innerText = wmo.label;
+            
+            const [yyyy, mm, dd] = state.selectedDate.split('-');
+            document.getElementById('weatherTimestampLabel').innerText = 
+                `Mốc giờ: ${String(state.selectedHour).padStart(2, '0')}:00, Ngày ${dd}/${mm}/${yyyy}`;
+
+            document.getElementById('metricTemp').innerText = formatTemp(m.temp);
+            document.getElementById('metricFeelsLike').innerText = `Cảm giác: ${formatTemp(m.apparentTemp)}`;
+            document.getElementById('metricDewPoint').innerText = formatTemp(m.dewPoint);
+            document.getElementById('metricHumidity').innerText = `${m.humidity}%`;
+            document.getElementById('metricHumidityState').innerText = m.humidity > 80 ? "Ẩm cao" : (m.humidity < 45 ? "Hanh khô" : "Cân bằng");
+            
+            document.getElementById('metricPressure').innerText = `${Math.round(m.pressure)} hPa`;
+            document.getElementById('metricWind').innerText = `${m.windSpeed} km/h`;
+            document.getElementById('metricWindGusts').innerText = `Giật: ${m.windGusts} km/h`;
+            
+            const compassInfo = get16PointCompass(m.windDir);
+            document.getElementById('metricWindCompass').innerText = compassInfo.name;
+            document.getElementById('metricWindDegree').innerText = `Góc: ${m.windDir}° (${compassInfo.abbr})`;
+
+            document.getElementById('metricRainProb').innerText = `${m.rainProb}%`;
+            document.getElementById('metricRainMm').innerText = `Lượng: ${m.precipitation} mm/h`;
+
+            document.getElementById('metricVisibility').innerText = `${m.visibilityKm} km`;
+            document.getElementById('metricCloudCover').innerText = `Mây phủ: ${m.cloudCover}%`;
+
+            document.getElementById('metricUv').innerText = m.uvIndex;
+            const uvData = getUvWarningLevel(m.uvIndex);
+            const uvLbl = document.getElementById('metricUvLabel');
+            uvLbl.innerText = `Mức: ${uvData.label}`;
+            uvLbl.className = `text-[11px] font-bold ${uvData.color}`;
+
+            document.getElementById('metricThomVal').innerText = m.thomIndex;
+            document.getElementById('metricThomState').innerText = getThomDescription(m.thomIndex);
+
+            // Update Personal Threshold Summary Display (NO < OR > SYMBOLS)
+            document.getElementById('profileHeatVal').innerText = `${formatTemp(state.userProfile.heatThreshold)}`;
+            document.getElementById('profileColdVal').innerText = `${formatTemp(state.userProfile.coldThreshold)}`;
+            document.getElementById('profileWindVal').innerText = `${state.userProfile.windThreshold} km/h`;
+            document.getElementById('profileRainVal').innerText = `${state.userProfile.rainThreshold} mm/h (50%)`;
+        }
+
+        function renderRiskCardsUI(risks, m) {
+            function getTier(score) {
+                if (score < 30) return { label: 'An Toàn', bg: 'bg-emerald-500/20', text: 'text-emerald-400', bar: 'bg-emerald-400' };
+                if (score < 55) return { label: 'Chú Ý', bg: 'bg-yellow-500/20', text: 'text-yellow-400', bar: 'bg-yellow-400' };
+                if (score < 75) return { label: 'Cảnh Báo', bg: 'bg-amber-500/20', text: 'text-amber-500', bar: 'bg-amber-500' };
+                return { label: 'Nguy Hiểm', bg: 'bg-rose-500/20', text: 'text-rose-500', bar: 'bg-rose-500' };
+            }
+
+            // 1. Temperature Sensation Dual Scale Card
+            const tT = getTier(risks.tempRiskScore);
+            document.getElementById('cardTempScore').innerText = `${risks.tempRiskScore}%`;
+            document.getElementById('cardTempScore').className = `text-3xl font-black ${tT.text}`;
+            document.getElementById('cardTempBadge').innerText = tT.label;
+            document.getElementById('cardTempBadge').className = `px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${tT.bg} ${tT.text}`;
+            
+            // Move weather indicator dot along the track
+            const movingDot = document.getElementById('cardTempMovingDot');
+            movingDot.style.left = `calc(${risks.tempDotPercent}% - 10px)`;
+            
+            // Scale limit labels
+            document.getElementById('scaleColdLimit').innerText = `Lạnh: ${formatTemp(state.userProfile.coldThreshold)}`;
+            document.getElementById('scaleHeatLimit').innerText = `Nóng: ${formatTemp(state.userProfile.heatThreshold)}`;
+
+            document.getElementById('cardTempDesc').innerText = risks.tempStatusMsg;
+            document.getElementById('cardTempApparent').innerText = formatTemp(m.apparentTemp);
+            document.getElementById('cardTempDeviationText').innerText = risks.tempDevText;
+
+            // 2. Strong Winds
+            const wT = getTier(risks.windScore);
+            document.getElementById('cardWindPercent').innerText = `${risks.windScore}%`;
+            document.getElementById('cardWindPercent').className = `text-3xl font-black ${wT.text}`;
+            document.getElementById('cardWindBadge').innerText = wT.label;
+            document.getElementById('cardWindBadge').className = `px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${wT.bg} ${wT.text}`;
+            document.getElementById('cardWindBar').className = `${wT.bar} h-full rounded-full transition-all duration-500`;
+            document.getElementById('cardWindBar').style.width = `${risks.windScore}%`;
+            document.getElementById('cardWindBeaufort').innerText = getBeaufortScale(m.windSpeed);
+            document.getElementById('cardWindDesc').innerText = `Tốc độ gió thực ${m.windSpeed} km/h (Mốc cài đặt: ${state.userProfile.windThreshold} km/h).`;
+
+            // 3. Heavy Rain
+            const rT = getTier(risks.rainScore);
+            document.getElementById('cardRainPercent').innerText = `${risks.rainScore}%`;
+            document.getElementById('cardRainPercent').className = `text-3xl font-black ${rT.text}`;
+            document.getElementById('cardRainBadge').innerText = rT.label;
+            document.getElementById('cardRainBadge').className = `px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${rT.bg} ${rT.text}`;
+            document.getElementById('cardRainBar').className = `${rT.bar} h-full rounded-full transition-all duration-500`;
+            document.getElementById('cardRainBar').style.width = `${risks.rainScore}%`;
+            document.getElementById('cardRainAmount').innerText = `${m.rainProb}% / ${m.precipitation}mm`;
+            document.getElementById('cardRainDesc').innerText = `Lượng mưa ${m.precipitation} mm/h (Mốc cài đặt: ${state.userProfile.rainThreshold} mm/h).`;
+
+            // 4. Thom Discomfort Index
+            const dT = getTier(risks.discomfortScore);
+            document.getElementById('cardDiscomfortPercent').innerText = `${risks.discomfortScore}%`;
+            document.getElementById('cardDiscomfortPercent').className = `text-3xl font-black ${dT.text}`;
+            document.getElementById('cardDiscomfortBadge').innerText = dT.label;
+            document.getElementById('cardDiscomfortBadge').className = `px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${dT.bg} ${dT.text}`;
+            document.getElementById('cardDiscomfortBar').className = `${dT.bar} h-full rounded-full transition-all duration-500`;
+            document.getElementById('cardDiscomfortBar').style.width = `${risks.discomfortScore}%`;
+            document.getElementById('cardThomValue').innerText = `${m.thomIndex}`;
+            document.getElementById('cardDiscomfortDesc').innerText = `Chỉ số DI = ${m.thomIndex}. ${getThomDescription(m.thomIndex)}`;
+
+            // Overall Status Badge
+            const maxRisk = Math.max(risks.tempRiskScore, risks.windScore, risks.rainScore, risks.discomfortScore);
+            const badge = document.getElementById('overallComfortBadge');
+            const icon = document.getElementById('overallComfortIcon');
+            const txt = document.getElementById('overallComfortText');
+
+            if (maxRisk > 75) {
+                badge.className = "flex items-center space-x-3 bg-rose-500/10 border border-rose-500/30 px-4 py-2 rounded-xl";
+                icon.className = "fa-solid fa-triangle-exclamation text-rose-500 text-2xl";
+                txt.innerText = "Thời Tiết Mức Cảnh Báo!";
+                txt.className = "text-xs sm:text-sm font-bold text-rose-500";
+            } else if (maxRisk > 45) {
+                badge.className = "flex items-center space-x-3 bg-amber-500/10 border border-amber-500/30 px-4 py-2 rounded-xl";
+                icon.className = "fa-solid fa-face-meh text-amber-500 text-2xl";
+                txt.innerText = "Thời Tiết Cần Chú Ý";
+                txt.className = "text-xs sm:text-sm font-bold text-amber-500";
+            } else {
+                badge.className = "flex items-center space-x-3 bg-emerald-500/10 border border-emerald-500/30 px-4 py-2 rounded-xl";
+                icon.className = "fa-solid fa-face-smile text-emerald-400 text-2xl";
+                txt.innerText = "Thời Tiết Thích Hợp & An Toàn";
+                txt.className = "text-xs sm:text-sm font-bold text-emerald-400";
+            }
+        }
+
+        // ULTRA DETAILED OUTFITS & EQUIPMENT CHECKLIST GENERATOR
+        function renderDetailedOutfitsAndGear(m) {
+            const temp = m.temp;
+            const apparent = m.apparentTemp;
+            const isRain = m.precipitation > 0.5 || m.rainProb > 40;
+            const isWindy = m.windSpeed > 25 || m.windGusts > 35;
+            const isHighUV = m.uvIndex >= 6;
+            const isCold = temp < 18;
+            const isVeryCold = temp < 12;
+            const isHot = temp > 30;
+
+            document.getElementById('outfitTempBadge').innerText = `Cảm giác ${formatTemp(apparent)}`;
+
+            // 1. OUTFIT RECOMMENDATION CATEGORIES
+            const outfitGrid = document.getElementById('recomOutfitGrid');
+            outfitGrid.innerHTML = '';
+
+            // Top clothing
+            let tops = [];
+            if (isVeryCold) {
+                tops = ["Áo giữ nhiệt (Heattech)", "Áo len / Áo nỉ dày", "Áo khoác dày / Áo phao đại hàn"];
+            } else if (isCold) {
+                tops = ["Áo giữ nhiệt nhẹ", "Áo len mỏng", "Áo khoác gió / Áo khoác dạ"];
+            } else if (isHot) {
+                tops = ["Áo thun mỏng thoáng khí", "Áo chống nắng UPF 50+", "Áo phông cotton mau khô"];
+            } else {
+                tops = ["Áo thun ngắn tay / Áo phông nhẹ", "Áo sơ mi mỏng", "Áo khoác nhẹ khi trời mát"];
+            }
+            if (isRain) tops.push("Áo mưa bộ / Áo mưa cánh dơi");
+            if (isWindy && !isVeryCold) tops.push("Áo cản gió (Windbreaker) chống nước");
+
+            // Bottom clothing
+            let bottoms = [];
+            if (isVeryCold) {
+                bottoms = ["Quần dài giữ nhiệt lót nỉ", "Quần jeans dày / Quần dạ"];
+            } else if (isCold) {
+                bottoms = ["Quần jeans / Quần kaki dày", "Quần dài nỉ thể thao"];
+            } else if (isHot) {
+                bottoms = ["Quần đùi / Shorts thoáng mát", "Quần vải mỏng nhẹ mau khô"];
+            } else {
+                bottoms = ["Quần jeans", "Quần vải dài nhẹ thoải mái"];
+            }
+            if (isRain) bottoms.push("Quần mưa chống nước chuyên dụng");
+
+            // Accessories
+            let accessories = [];
+            if (isVeryCold) {
+                accessories.push("Đeo tất (vớ) len dày", "Găng tay giữ nhiệt lót nỉ", "Khăn quàng cổ warm", "Mũ len trùm kín tai");
+            } else if (isCold) {
+                accessories.push("Đeo tất (vớ) cổ cao", "Khăn quàng cổ mỏng", "Mũ trùm đầu");
+            }
+            if (isHot || isHighUV) {
+                accessories.push("Đeo tất ngắn mỏng thoáng", "Găng tay chống nắng UV", "Mũ rộng vành / Mũ lưỡi trai", "Kính râm cản tia UV");
+            }
+            if (isRain) {
+                accessories.push("Ủng đi mưa / Bọc giày chống nước", "Tất dự phòng thay thế");
+            }
+
+            // Render Outfit Cards
+            outfitGrid.innerHTML = `
+                <!-- Tops -->
+                <div class="p-3.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center space-x-2 text-xs font-bold text-amber-500 pb-1 border-b border-slate-200 dark:border-slate-800">
+                        <i class="fa-solid fa-shirt"></i>
+                        <span>Trang Phục Thân Trên (Áo)</span>
+                    </div>
+                    <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                        ${tops.map(t => `<li class="flex items-center space-x-1.5"><i class="fa-solid fa-angle-right text-amber-500 text-[10px]"></i><span>${t}</span></li>`).join('')}
+                    </ul>
+                </div>
+
+                <!-- Bottoms -->
+                <div class="p-3.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center space-x-2 text-xs font-bold text-cyan-400 pb-1 border-b border-slate-200 dark:border-slate-800">
+                        <i class="fa-solid fa-user-ninja"></i>
+                        <span>Trang Phục Thân Dưới (Quần)</span>
+                    </div>
+                    <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                        ${bottoms.map(b => `<li class="flex items-center space-x-1.5"><i class="fa-solid fa-angle-right text-cyan-400 text-[10px]"></i><span>${b}</span></li>`).join('')}
+                    </ul>
+                </div>
+
+                <!-- Accessories -->
+                <div class="p-3.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center space-x-2 text-xs font-bold text-purple-400 pb-1 border-b border-slate-200 dark:border-slate-800">
+                        <i class="fa-solid fa-hat-cowboy"></i>
+                        <span>Phụ Kiện Mang Trên Người</span>
+                    </div>
+                    <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                        ${accessories.map(a => `<li class="flex items-center space-x-1.5"><i class="fa-solid fa-angle-right text-purple-400 text-[10px]"></i><span>${a}</span></li>`).join('')}
+                    </ul>
+                </div>
+            `;
+
+            // 2. ESSENTIAL GEAR CHECKLIST WITH INTERACTIVE CHECKBOXES
+            const gearBox = document.getElementById('recomGearChecklist');
+            gearBox.innerHTML = '';
+            
+            const gearList = [
+                { id: "g_umbrella", text: "Ô / Dù gấp gọn cản mưa & cản UV", condition: isRain || isHighUV, icon: "fa-umbrella text-blue-400" },
+                { id: "g_sunscreen", text: "Kem chống nắng (SPF 50+) & Xịt khoáng", condition: isHighUV || isHot, icon: "fa-sun text-amber-500" },
+                { id: "g_waterbottle", text: isCold ? "Bình nước giữ nhiệt (Nước ấm)" : "Bình nước giữ nhiệt (Nước mát / Điện giải)", condition: true, icon: "fa-bottle-water text-cyan-400" },
+                { id: "g_waterproof_bag", text: "Túi chống nước cho điện thoại & Bọc balo", condition: isRain, icon: "fa-shield-halved text-teal-400" },
+                { id: "g_mask", text: isCold ? "Khẩu trang cản gió lạnh" : "Khẩu trang chống bụi mịn", condition: true, icon: "fa-head-side-mask text-indigo-400" },
+                { id: "g_lipbalm", text: "Son dưỡng môi & Kem dưỡng ẩm (Hanh khô)", condition: isCold || m.humidity < 50, icon: "fa-pump-soap text-pink-400" },
+                { id: "g_hotpack", text: "Miếng dán giữ nhiệt (Hot pack)", condition: isVeryCold, icon: "fa-fire text-orange-500" },
+                { id: "g_glasses", text: "Kính chắn bụi / Kính râm UV", condition: isWindy || isHighUV, icon: "fa-glasses text-sky-400" }
+            ];
+
+            gearList.forEach(g => {
+                const isChecked = state.gearCheckedState[g.id] || false;
+                const activeStyle = g.condition ? 'bg-slate-100/90 dark:bg-slate-900/80 border-slate-300 dark:border-slate-700' : 'bg-slate-100/40 dark:bg-slate-900/30 border-slate-200/40 dark:border-slate-800/40 opacity-60';
+                
+                gearBox.innerHTML += `
+                    <div class="flex items-center space-x-3 p-2.5 rounded-xl border ${activeStyle} transition">
+                        <input type="checkbox" id="${g.id}" ${isChecked ? 'checked' : ''} onchange="toggleGearCheck('${g.id}')"
+                            class="checkbox-custom w-4 h-4 text-cyan-500 rounded accent-cyan-500 cursor-pointer">
+                        <label for="${g.id}" class="flex-1 text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer flex items-center space-x-2">
+                            <i class="fa-solid ${g.icon}"></i>
+                            <span>${g.text}</span>
+                        </label>
+                        ${g.condition ? '<span class="text-[9px] px-1.5 py-0.5 bg-amber-500/20 text-amber-400 rounded font-bold">Khuyên dùng</span>' : ''}
+                    </div>
+                `;
+            });
+        }
+
+        function toggleGearCheck(id) {
+            state.gearCheckedState[id] = document.getElementById(id).checked;
+            saveStateToStorage();
+        }
+
+        // CHART & FORECAST RENDERING (ACCURATE FOR CURRENT SELECTED DATE)
+        function renderHourlyChart() {
+            if (!state.apiCache || !state.apiCache.hourly) return;
+
+            const hourly = state.apiCache.hourly;
+            const targetDatePrefix = state.selectedDate;
+            
+            const indices = [];
+            for (let i = 0; i < hourly.time.length; i++) {
+                if (hourly.time[i].startsWith(targetDatePrefix)) indices.push(i);
+            }
+
+            // Fallback to first 24 hours if date prefix is missing
+            if (indices.length === 0) {
+                for (let i = 0; i < 24; i++) indices.push(i);
+            }
+
+            const labels = indices.map(i => `${hourly.time[i].substring(11, 16)}`);
+            const temps = indices.map(i => state.unit === 'F' ? Math.round((hourly.temperature_2m[i]*9/5)+32) : hourly.temperature_2m[i]);
+            const feels = indices.map(i => state.unit === 'F' ? Math.round((hourly.apparent_temperature[i]*9/5)+32) : hourly.apparent_temperature[i]);
+            const rainMms = indices.map(i => hourly.precipitation[i] ?? 0);
+            const winds = indices.map(i => hourly.wind_speed_10m[i] ?? 0);
+
+            const ctx = document.getElementById('weatherHourlyChart').getContext('2d');
+            if (hourlyChartInstance) hourlyChartInstance.destroy();
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#475569';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(226, 232, 240, 0.8)';
+
+            hourlyChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: `Nhiệt độ (°${state.unit})`,
+                            data: temps,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            yAxisID: 'yTemp'
+                        },
+                        {
+                            label: `Cảm giác (°${state.unit})`,
+                            data: feels,
+                            borderColor: '#ef4444',
+                            borderDash: [3, 3],
+                            borderWidth: 2,
+                            tension: 0.3,
+                            yAxisID: 'yTemp'
+                        },
+                        {
+                            label: 'Lượng mưa (mm/h)',
+                            data: rainMms,
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.2)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3,
+                            yAxisID: 'yRain'
+                        },
+                        {
+                            label: 'Gió (km/h)',
+                            data: winds,
+                            borderColor: '#14b8a6',
+                            borderWidth: 1.5,
+                            tension: 0.3,
+                            yAxisID: 'yWind'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: textColor, font: { family: 'Inter', size: 11, weight: '600' }, boxWidth: 10 }
+                        },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } },
+                        yTemp: {
+                            type: 'linear', position: 'left',
+                            grid: { color: gridColor },
+                            ticks: { color: '#f59e0b', font: { size: 10 } }
+                        },
+                        yRain: {
+                            type: 'linear', position: 'right', min: 0,
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#06b6d4', font: { size: 10 } }
+                        },
+                        yWind: { display: false, min: 0, max: 80 }
+                    }
+                }
+            });
+        }
+
+        function render7DayForecastGrid() {
+            if (!state.apiCache || !state.apiCache.daily) return;
+
+            const daily = state.apiCache.daily;
+            const container = document.getElementById('view7DayContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < daily.time.length; i++) {
+                const dateIso = daily.time[i];
+                const d = new Date(dateIso);
+                const dayName = i === 0 ? 'Hôm nay' : (i === 1 ? 'Ngày mai' : `Thứ ${d.getDay() === 0 ? 'CN' : d.getDay() + 1}`);
+                const dateStr = `${d.getDate()}/${d.getMonth()+1}`;
+
+                const maxT = formatTemp(daily.temperature_2m_max[i]);
+                const minT = formatTemp(daily.temperature_2m_min[i]);
+                const rainSum = daily.precipitation_sum[i] ?? 0;
+                const wmo = interpretWMO(daily.weather_code[i]);
+                const isSelected = state.selectedDate === dateIso;
+
+                container.innerHTML += `
+                    <button onclick="selectForecastDate('${dateIso}')" 
+                        class="p-3 rounded-xl border text-left flex flex-col justify-between transition ${isSelected ? 'bg-cyan-500/10 border-cyan-400 ring-2 ring-cyan-400/40' : 'bg-slate-100/80 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-400'}">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold ${isSelected ? 'text-cyan-400' : 'text-slate-800 dark:text-slate-200'}">${dayName}</span>
+                                <span class="text-[10px] text-slate-400">${dateStr}</span>
+                            </div>
+                            <div class="my-3 text-center">
+                                <i class="fa-solid ${wmo.icon} ${wmo.color} text-2xl"></i>
+                                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-1">${wmo.label}</div>
+                            </div>
+                        </div>
+                        <div class="space-y-1 text-xs pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Nhiệt độ:</span>
+                                <span class="font-bold text-amber-500">${maxT} <span class="text-slate-500 text-[10px]">/ ${minT}</span></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Tổng mưa:</span>
+                                <span class="font-semibold text-cyan-400">${rainSum} mm</span>
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }
+        }
+
+        function switchViewMode(mode) {
+            state.viewMode = mode;
+            const chartBtn = document.getElementById('tabBtnChart');
+            const forecastBtn = document.getElementById('tabBtnForecast');
+            const chartBox = document.getElementById('viewChartContainer');
+            const forecastBox = document.getElementById('view7DayContainer');
+
+            if (mode === 'chart') {
+                chartBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-sm";
+                forecastBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+                chartBox.classList.remove('hidden');
+                forecastBox.classList.add('hidden');
+                renderHourlyChart();
+            } else {
+                forecastBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-sm";
+                chartBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+                chartBox.classList.add('hidden');
+                forecastBox.classList.remove('hidden');
+                render7DayForecastGrid();
+            }
+        }
+
+        function selectForecastDate(dateIso) {
+            state.selectedDate = dateIso;
+            document.getElementById('queryDatePicker').value = dateIso;
+            updateDashboardFromCache();
+            showToast(`Mốc ngày: ${dateIso}`);
+        }
+
+        function onDateChanged(dateIso) {
+            state.selectedDate = dateIso;
+            updateDashboardFromCache();
+        }
+
+        // PRESETS & FAVORITES
+        function renderPresetChips() {
+            const container = document.getElementById('quickPresetChips');
+            container.innerHTML = '';
+            
+            DEFAULT_PRESETS.forEach(p => {
+                container.innerHTML += `
+                    <button onclick="selectPresetCity('${p.name}', '${p.country}', ${p.lat}, ${p.lon})" 
+                        class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold transition">
+                        ${p.name}
+                    </button>
+                `;
+            });
+        }
+
+        function selectPresetCity(name, country, lat, lon) {
+            state.currentLocation = { name, country, lat, lon };
+            saveStateToStorage();
+            fetchWeatherData(lat, lon);
+        }
+
+        function updateFavoriteButtonState() {
+            const isFav = state.favorites.includes(state.currentLocation.name);
+            const btn = document.getElementById('favCurrentBtn');
+            const icon = btn.querySelector('i');
+            const label = document.getElementById('favBtnLabel');
+
+            if (isFav) {
+                icon.className = "fa-solid fa-star text-amber-400";
+                label.innerText = "Đã lưu";
+            } else {
+                icon.className = "fa-regular fa-star text-slate-400";
+                label.innerText = "Lưu yêu thích";
+            }
+        }
+
+        function toggleFavoriteCurrentLocation() {
+            const name = state.currentLocation.name;
+            const idx = state.favorites.indexOf(name);
+            if (idx > -1) {
+                state.favorites.splice(idx, 1);
+                showToast(`Đã xóa ${name} khỏi danh sách.`);
+            } else {
+                state.favorites.push(name);
+                showToast(`Đã lưu ${name} vào yêu thích!`, 'success');
+            }
+            saveStateToStorage();
+            updateFavoriteButtonState();
+        }
+
+        // HELPER FUNCTIONS & COMPASS & WMO
+        function savePersonalizationSettings() {
+            state.userProfile.heatThreshold = parseInt(document.getElementById('inputHeatThresh').value);
+            state.userProfile.coldThreshold = parseInt(document.getElementById('inputColdThresh').value);
+            state.userProfile.windThreshold = parseInt(document.getElementById('inputWindThresh').value);
+            state.userProfile.rainThreshold = parseInt(document.getElementById('inputRainThresh').value);
+
+            saveStateToStorage();
+            closeModal('settingsModal');
+            updateDashboardFromCache();
+            showToast('Đã lưu cấu hình ngưỡng nhạy cảm mới!', 'success');
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+            saveStateToStorage();
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (state.theme === 'dark') {
+                html.classList.add('dark');
+                html.classList.remove('light');
+                icon.className = "fa-solid fa-sun text-amber-400";
+            } else {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                icon.className = "fa-solid fa-moon text-slate-600";
+            }
+            if (state.viewMode === 'chart') renderHourlyChart();
+        }
+
+        function toggleTempUnit() {
+            state.unit = state.unit === 'C' ? 'F' : 'C';
+            document.getElementById('unitTextC').className = state.unit === 'C' ? "text-cyan-400 font-extrabold" : "text-slate-400";
+            document.getElementById('unitTextF').className = state.unit === 'F' ? "text-cyan-400 font-extrabold" : "text-slate-400";
+            saveStateToStorage();
+            updateDashboardFromCache();
+            showToast(`Đổi đơn vị sang °${state.unit}`);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function showLoading(show, text = "") {
+            const el = document.getElementById('apiLoadingOverlay');
+            if (show) {
+                if (text) document.getElementById('loadingText').innerText = text;
+                el.classList.remove('pointer-events-none');
+                el.classList.remove('opacity-0');
+            } else {
+                el.classList.add('opacity-0');
+                el.classList.add('pointer-events-none');
+            }
+        }
+
+        function formatTemp(cVal) {
+            if (state.unit === 'F') {
+                return `${Math.round((cVal * 9/5) + 32)}°F`;
+            }
+            return `${Math.round(cVal * 10) / 10}°C`;
+        }
+
+        function formatDateToISO(d) {
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 16-point Compass direction calculation
+        function get16PointCompass(deg) {
+            const compass = [
+                { name: "Bắc", abbr: "N" },
+                { name: "Bắc Đông Bắc", abbr: "NNE" },
+                { name: "Đông Bắc", abbr: "NE" },
+                { name: "Đông Đông Bắc", abbr: "ENE" },
+                { name: "Đông", abbr: "E" },
+                { name: "Đông Đông Nam", abbr: "ESE" },
+                { name: "Đông Nam", abbr: "SE" },
+                { name: "Nam Đông Nam", abbr: "SSE" },
+                { name: "Nam", abbr: "S" },
+                { name: "Nam Tây Nam", abbr: "SSW" },
+                { name: "Tây Nam", abbr: "SW" },
+                { name: "Tây Tây Nam", abbr: "WSW" },
+                { name: "Tây", abbr: "W" },
+                { name: "Tây Tây Bắc", abbr: "WNW" },
+                { name: "Tây Bắc", abbr: "NW" },
+                { name: "Bắc Tây Bắc", abbr: "NNW" }
+            ];
+            const val = Math.floor((deg / 22.5) + 0.5);
+            return compass[val % 16];
+        }
+
+        function getUvWarningLevel(uv) {
+            if (uv <= 2) return { label: "An toàn (Thấp)", color: "text-emerald-400" };
+            if (uv <= 5) return { label: "Trung bình", color: "text-yellow-400" };
+            if (uv <= 7) return { label: "Cao", color: "text-amber-500" };
+            if (uv <= 10) return { label: "Rất cao", color: "text-rose-500" };
+            return { label: "Cực kỳ độc hại", color: "text-purple-400" };
+        }
+
+        function getBeaufortScale(kmh) {
+            if (kmh < 2) return "Cấp 0 (Lặng gió)";
+            if (kmh < 6) return "Cấp 1 (Gió nhẹ)";
+            if (kmh < 12) return "Cấp 2 (Gió hiu hiu)";
+            if (kmh < 20) return "Cấp 3 (Gió vừa)";
+            if (kmh < 29) return "Cấp 4 (Gió khá mạnh)";
+            if (kmh < 39) return "Cấp 5 (Gió mạnh)";
+            if (kmh < 50) return "Cấp 6 (Gió rất mạnh)";
+            return "Cấp 7+ (Bão / Cuồng phong)";
+        }
+
+        function getThomDescription(di) {
+            if (di < 21) return "Dễ chịu, mát mẻ";
+            if (di < 24) return "Hơi ngột nhẹ";
+            if (di < 27) return "Khó chịu nhẹ";
+            if (di < 29) return "Oi bức khó chịu";
+            if (di < 32) return "Nguy cơ sốc nhiệt";
+            return "Nguy hiểm kịch liệt";
+        }
+
+        function interpretWMO(code) {
+            if (code === 0) return { label: "Trời quang, nắng", icon: "fa-sun", color: "text-amber-400" };
+            if ([1, 2, 3].includes(code)) return { label: "Ít mây / Nhiều mây", icon: "fa-cloud-sun", color: "text-amber-300" };
+            if ([45, 48].includes(code)) return { label: "Sương mù", icon: "fa-smog", color: "text-slate-400" };
+            if ([51, 53, 55, 56, 57].includes(code)) return { label: "Mưa phun / Mưa nhỏ", icon: "fa-cloud-rain", color: "text-cyan-300" };
+            if ([61, 63, 65, 80, 81, 82].includes(code)) return { label: "Mưa rào / Mưa to", icon: "fa-cloud-showers-heavy", color: "text-cyan-400" };
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: "Có tuyết rơi", icon: "fa-snowflake", color: "text-blue-300" };
+            if ([95, 96, 99].includes(code)) return { label: "Mưa dông, sấm chớp", icon: "fa-cloud-bolt", color: "text-purple-400" };
+            return { label: "Thời tiết bình thường", icon: "fa-cloud", color: "text-slate-400" };
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : (type === 'error' ? 'fa-triangle-exclamation text-rose-500' : 'fa-circle-info text-cyan-400');
+            toast.className = "bg-slate-900 border border-slate-700 text-white text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0";
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span class="font-medium">${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
